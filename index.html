@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Piensa como una IA</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f1e;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --accent: #00e5ff;
+    --accent2: #ff6b35;
+    --accent3: #a78bfa;
+    --text: #f0f4ff;
+    --muted: #64748b;
+    --green: #10b981;
+    --yellow: #f59e0b;
+    --red: #ef4444;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 24px 20px 60px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    padding: 40px 0 32px;
+  }
+
+  .tag {
+    display: inline-block;
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid rgba(0,229,255,0.3);
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 16px;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(28px, 6vw, 44px);
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 12px;
+  }
+
+  h1 span { color: var(--accent); }
+
+  .subtitle {
+    font-size: 15px;
+    color: var(--muted);
+    line-height: 1.6;
+    max-width: 440px;
+    margin: 0 auto;
+  }
+
+  /* Progress */
+  .progress-bar {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin: 28px 0 0;
+  }
+
+  .progress-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 1px solid var(--muted);
+    transition: all 0.3s ease;
+  }
+
+  .progress-dot.active { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .progress-dot.done { background: var(--accent3); border-color: var(--accent3); }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 20px;
+    padding: 28px;
+    margin-top: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+  }
+
+  .question-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .phrase {
+    font-size: clamp(16px, 3vw, 20px);
+    line-height: 1.7;
+    color: var(--text);
+    margin-bottom: 24px;
+    font-weight: 300;
+  }
+
+  .blank {
+    display: inline-block;
+    min-width: 100px;
+    height: 28px;
+    border-bottom: 2px solid var(--accent);
+    vertical-align: middle;
+    position: relative;
+    animation: blink 1.2s ease-in-out infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { border-color: var(--accent); }
+    50% { border-color: rgba(0,229,255,0.2); }
+  }
+
+  .blank.filled {
+    animation: none;
+    border-color: var(--green);
+    color: var(--green);
+    font-weight: 700;
+    padding: 0 8px;
+    font-size: 0.9em;
+  }
+
+  /* Options */
+  .options {
+    display: grid;
+    gap: 10px;
+  }
+
+  .option-btn {
+    background: var(--surface2);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 14px 18px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    cursor: pointer;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .option-btn:hover:not(:disabled) {
+    border-color: rgba(0,229,255,0.4);
+    background: rgba(0,229,255,0.05);
+    transform: translateX(4px);
+  }
+
+  .option-btn:disabled { cursor: default; }
+
+  .option-letter {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--muted);
+    min-width: 22px;
+    height: 22px;
+    border: 1px solid var(--muted);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .option-btn.correct {
+    border-color: var(--green);
+    background: rgba(16,185,129,0.1);
+    animation: pulse-green 0.4s ease;
+  }
+
+  .option-btn.correct .option-letter {
+    background: var(--green);
+    border-color: var(--green);
+    color: white;
+  }
+
+  .option-btn.wrong {
+    border-color: var(--red);
+    background: rgba(239,68,68,0.08);
+    opacity: 0.5;
+  }
+
+  @keyframes pulse-green {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.02); }
+    100% { transform: scale(1); }
+  }
+
+  /* Probability bars */
+  .prob-reveal {
+    margin-top: 20px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.4s ease 0.2s;
+  }
+
+  .prob-reveal.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .prob-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .prob-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .prob-word {
+    font-size: 13px;
+    min-width: 110px;
+    color: var(--text);
+  }
+
+  .prob-track {
+    flex: 1;
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .prob-fill {
+    height: 100%;
+    border-radius: 3px;
+    width: 0;
+    transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .prob-fill.high { background: linear-gradient(90deg, var(--accent), var(--accent3)); }
+  .prob-fill.low { background: var(--surface2); border: 1px solid var(--muted); }
+
+  .prob-pct {
+    font-size: 12px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    min-width: 36px;
+    text-align: right;
+    color: var(--muted);
+  }
+
+  /* Insight box */
+  .insight {
+    background: rgba(0,229,255,0.06);
+    border: 1px solid rgba(0,229,255,0.2);
+    border-radius: 12px;
+    padding: 16px;
+    margin-top: 16px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: all 0.4s ease 0.6s;
+  }
+
+  .insight.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .insight strong { color: var(--accent); }
+
+  /* Next button */
+  .next-btn {
+    display: none;
+    width: 100%;
+    margin-top: 20px;
+    padding: 16px;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    border: none;
+    border-radius: 12px;
+    color: var(--bg);
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+
+  .next-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .next-btn.visible { display: block; animation: fadeUp 0.3s ease 0.8s both; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Final screen */
+  .final-screen {
+    display: none;
+    text-align: center;
+    padding: 20px 0;
+  }
+
+  .final-screen.show { display: block; animation: fadeUp 0.5s ease both; }
+
+  .score-ring {
+    width: 120px;
+    height: 120px;
+    margin: 0 auto 24px;
+    position: relative;
+  }
+
+  .score-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+
+  .score-ring circle {
+    fill: none;
+    stroke-width: 8;
+    stroke-linecap: round;
+  }
+
+  .ring-bg { stroke: var(--surface2); }
+  .ring-fg { stroke: var(--accent); stroke-dasharray: 314; stroke-dashoffset: 314; transition: stroke-dashoffset 1.2s cubic-bezier(0.4,0,0.2,1) 0.3s; }
+
+  .score-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .score-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+
+  .score-label { font-size: 11px; color: var(--muted); }
+
+  .final-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    margin-bottom: 12px;
+  }
+
+  .final-msg {
+    font-size: 15px;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 480px;
+    margin: 0 auto 28px;
+  }
+
+  .final-msg strong { color: var(--text); }
+
+  .insight-final {
+    background: var(--surface2);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 16px;
+    padding: 20px;
+    text-align: left;
+    margin-bottom: 20px;
+  }
+
+  .insight-final-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+
+  .insight-final p {
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--muted);
+  }
+
+  .insight-final strong { color: var(--text); }
+
+  .restart-btn {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 12px;
+    padding: 12px 24px;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .restart-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Entrance animation */
+  .card { animation: fadeUp 0.4s ease both; }
+
+  /* Mobile tweaks */
+  @media (max-width: 480px) {
+    .phrase { font-size: 16px; }
+    .option-btn { padding: 12px 14px; font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="tag">Tema II · Conceptos Básicos</div>
+    <h1>Piensa como<br><span>una IA</span></h1>
+    <p class="subtitle">Predice cuál es la siguiente palabra más probable. Así es exactamente como razona una IA.</p>
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <div id="quizArea">
+    <div class="card" id="questionCard">
+      <div class="question-num" id="questionNum">Pregunta 1 de 4</div>
+      <div class="phrase" id="phraseText"></div>
+      <div class="options" id="optionsArea"></div>
+      <div class="prob-reveal" id="probReveal">
+        <div class="prob-label">Así lo vería una IA — probabilidades estimadas</div>
+        <div id="probBars"></div>
+      </div>
+      <div class="insight" id="insightBox"></div>
+      <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Siguiente pregunta →</button>
+    </div>
+  </div>
+
+  <div class="final-screen" id="finalScreen">
+    <div class="card">
+      <div class="score-ring">
+        <svg viewBox="0 0 120 120">
+          <circle class="ring-bg" cx="60" cy="60" r="50"/>
+          <circle class="ring-fg" id="ringFg" cx="60" cy="60" r="50"/>
+        </svg>
+        <div class="score-text">
+          <div class="score-num" id="scoreNum">0</div>
+          <div class="score-label">correctas</div>
+        </div>
+      </div>
+      <div class="final-title" id="finalTitle"></div>
+      <p class="final-msg" id="finalMsg"></p>
+      <div class="insight-final">
+        <div class="insight-final-title">💡 Lo que acabas de demostrar</div>
+        <p>Acabas de hacer <strong>cálculos de probabilidad basados en contexto</strong>. No necesitaste entender política migratoria, procesos aduanales ni estadística de salud. Solo reconociste patrones del lenguaje. <strong>Una IA hace exactamente lo mismo, pero con miles de millones de patrones a la vez.</strong> Así de simple y así de poderoso es.</p>
+      </div>
+      <button class="restart-btn" onclick="restart()">↩ Intentarlo de nuevo</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const questions = [
+  {
+    before: "La Dirección General de Pasaportes informó que el nuevo documento de viaje incluirá mayores medidas de",
+    answer: "seguridad",
+    options: ["seguridad", "sabor", "música", "tazación"],
+    probs: [
+      { word: "seguridad", pct: 94, high: true },
+      { word: "protección", pct: 4, high: false },
+      { word: "tecnología", pct: 2, high: false },
+      { word: "sabor", pct: 0, high: false },
+    ],
+    insight: "El contexto <strong>\"documento de viaje\"</strong> y <strong>\"medidas de\"</strong> guía a la IA directamente hacia palabras del campo semántico de seguridad. Sabor y música tienen probabilidad casi cero porque nunca aparecen juntas a esas palabras en millones de textos."
+  },
+  {
+    before: "La Dirección General de Aduanas detectó irregularidades en el embarque y procedió a",
+    answer: "retener",
+    options: ["retener", "celebrar", "cocinar", "cantar"],
+    probs: [
+      { word: "retener", pct: 78, high: true },
+      { word: "inspeccionar", pct: 18, high: false },
+      { word: "reportar", pct: 4, high: false },
+      { word: "celebrar", pct: 0, high: false },
+    ],
+    insight: "La palabra <strong>\"irregularidades\"</strong> activa en la IA toda una red de asociaciones: inspección, retención, sanción. El mecanismo de atención subraya esa palabra para predecir lo que sigue de forma coherente."
+  },
+  {
+    before: "El Ministerio de Salud Pública lanzó una campaña para prevenir el contagio de",
+    answer: "enfermedades",
+    options: ["enfermedades", "películas", "vehículos", "edificios"],
+    probs: [
+      { word: "enfermedades", pct: 85, high: true },
+      { word: "virus", pct: 12, high: false },
+      { word: "infecciones", pct: 3, high: false },
+      { word: "películas", pct: 0, high: false },
+    ],
+    insight: "<strong>\"Ministerio de Salud\"</strong>, <strong>\"campaña\"</strong> y <strong>\"prevenir\"</strong> forman un triángulo de contexto que la IA pesa simultáneamente gracias al mecanismo de auto-atención. Las tres palabras juntas hacen que \"enfermedades\" sea casi inevitable."
+  },
+  {
+    before: "El INTRANT implementará un nuevo sistema de semáforos inteligentes para reducir la",
+    answer: "congestión",
+    options: ["congestión", "temperatura", "poesía", "cantidad de árboles"],
+    probs: [
+      { word: "congestión", pct: 88, high: true },
+      { word: "accidentalidad", pct: 9, high: false },
+      { word: "contaminación", pct: 3, high: false },
+      { word: "temperatura", pct: 0, high: false },
+    ],
+    insight: "<strong>\"Semáforos inteligentes\"</strong> y <strong>\"reducir\"</strong> son las palabras clave que la IA subraya. En los miles de textos sobre transporte urbano que procesó, estas palabras siempre aparecen cerca de congestión, tráfico o accidentes. Así se forma el \"conocimiento\" de una IA."
+  }
+];
+
+let current = 0;
+let score = 0;
+let answered = false;
+
+function init() {
+  // Build progress dots
+  const bar = document.getElementById('progressBar');
+  bar.innerHTML = '';
+  questions.forEach((_, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'progress-dot' + (i === 0 ? ' active' : '');
+    dot.id = `dot-${i}`;
+    bar.appendChild(dot);
+  });
+  renderQuestion();
+}
+
+function renderQuestion() {
+  answered = false;
+  const q = questions[current];
+  document.getElementById('questionNum').textContent = `Pregunta ${current + 1} de ${questions.length}`;
+
+  // Phrase with blank
+  document.getElementById('phraseText').innerHTML =
+    `"${q.before} <span class="blank" id="blank">___</span>"`;
+
+  // Options - shuffle display but keep correct
+  const shuffled = [...q.options].sort(() => Math.random() - 0.5);
+  const letters = ['A', 'B', 'C', 'D'];
+  const area = document.getElementById('optionsArea');
+  area.innerHTML = '';
+  shuffled.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="option-letter">${letters[i]}</span>${opt}`;
+    btn.onclick = () => selectOption(btn, opt, q);
+    area.appendChild(btn);
+  });
+
+  // Reset reveals
+  document.getElementById('probReveal').classList.remove('show');
+  document.getElementById('insightBox').classList.remove('show');
+  document.getElementById('insightBox').innerHTML = '';
+  document.getElementById('nextBtn').classList.remove('visible');
+  document.getElementById('probBars').innerHTML = '';
+}
+
+function selectOption(btn, chosen, q) {
+  if (answered) return;
+  answered = true;
+
+  const isCorrect = chosen === q.answer;
+  if (isCorrect) score++;
+
+  // Fill blank
+  const blank = document.getElementById('blank');
+  blank.classList.add('filled');
+  blank.textContent = q.answer;
+
+  // Mark buttons
+  document.querySelectorAll('.option-btn').forEach(b => {
+    b.disabled = true;
+    const text = b.textContent.slice(1).trim();
+    if (text === q.answer) b.classList.add('correct');
+    else if (b === btn && !isCorrect) b.classList.add('wrong');
+  });
+
+  // Build prob bars
+  const barsEl = document.getElementById('probBars');
+  q.probs.forEach(p => {
+    barsEl.innerHTML += `
+      <div class="prob-row">
+        <span class="prob-word">${p.word}</span>
+        <div class="prob-track">
+          <div class="prob-fill ${p.high ? 'high' : 'low'}" data-pct="${p.pct}" style="width:0"></div>
+        </div>
+        <span class="prob-pct">${p.pct}%</span>
+      </div>`;
+  });
+
+  // Show reveals
+  setTimeout(() => {
+    document.getElementById('probReveal').classList.add('show');
+    setTimeout(() => {
+      document.querySelectorAll('.prob-fill').forEach(el => {
+        el.style.width = el.dataset.pct + '%';
+      });
+    }, 100);
+  }, 300);
+
+  // Insight
+  const insightEl = document.getElementById('insightBox');
+  insightEl.innerHTML = `💬 ${q.insight}`;
+  setTimeout(() => insightEl.classList.add('show'), 700);
+
+  // Next button
+  setTimeout(() => {
+    document.getElementById('nextBtn').classList.add('visible');
+    document.getElementById('nextBtn').textContent =
+      current < questions.length - 1 ? 'Siguiente pregunta →' : 'Ver resultados →';
+  }, 800);
+}
+
+function nextQuestion() {
+  // Update dots
+  document.getElementById(`dot-${current}`).classList.remove('active');
+  document.getElementById(`dot-${current}`).classList.add('done');
+  current++;
+
+  if (current >= questions.length) {
+    showFinal();
+    return;
+  }
+
+  document.getElementById(`dot-${current}`).classList.add('active');
+
+  // Animate card transition
+  const card = document.getElementById('questionCard');
+  card.style.opacity = '0';
+  card.style.transform = 'translateY(12px)';
+  setTimeout(() => {
+    renderQuestion();
+    card.style.transition = 'all 0.3s ease';
+    card.style.opacity = '1';
+    card.style.transform = 'translateY(0)';
+  }, 250);
+}
+
+function showFinal() {
+  document.getElementById('quizArea').style.display = 'none';
+  const final = document.getElementById('finalScreen');
+  final.classList.add('show');
+
+  // Score ring
+  const pct = score / questions.length;
+  const offset = 314 * (1 - pct);
+  setTimeout(() => {
+    document.getElementById('ringFg').style.strokeDashoffset = offset;
+  }, 200);
+
+  document.getElementById('scoreNum').textContent = `${score}/${questions.length}`;
+
+  const titles = ['¡Sigue practicando!', '¡Buen intento!', '¡Casi perfecto!', '¡Mente de IA!'];
+  const msgs = [
+    'No te preocupes. El punto no era acertar sino entender cómo el contexto guía las predicciones. <strong>Ya sabes más que antes.</strong>',
+    'Bien encaminado/a. Notaste cómo el contexto elimina opciones improbables. <strong>Eso es exactamente lo que hace una IA.</strong>',
+    'Excelente. Tu cerebro reconoció los patrones casi tan rápido como un modelo de lenguaje. <strong>Así funciona la IA: patrones + contexto.</strong>',
+    'Perfecto. Reconociste todos los patrones de contexto. <strong>Tu cerebro procesó probabilidades sin darse cuenta. Igual que una IA.</strong>'
+  ];
+
+  document.getElementById('finalTitle').textContent = titles[score];
+  document.getElementById('finalMsg').innerHTML = msgs[score];
+}
+
+function restart() {
+  current = 0;
+  score = 0;
+  document.getElementById('finalScreen').classList.remove('show');
+  document.getElementById('quizArea').style.display = 'block';
+  init();
+}
+
+init();
+</script>
+</body>
+</html>
